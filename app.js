@@ -149,6 +149,7 @@ function filterCards() {
 
 function assemble() {
   const sections = [state.format === null ? "" : copy.formats[state.format][1], productRule,copy.base,textureRule];
+  sections.push("REAL-WORLD PRODUCT SCALE: Render the fabric shaver at its actual size of 164 × 108 × 64 mm. Its longest dimension is about the length of one adult woman’s hand, measured from wrist crease to fingertips. Keep its apparent size consistent with nearby hands, mugs, books, and furniture at the same depth. Use natural perspective and avoid forced perspective or any enlargement that makes the product look oversized relative to its surroundings.");
   if (state.format === 0) sections.push("THUMBNAIL BACKGROUND COLOR: " + state.color + ".",copy.thumbnail);
   else if (state.space !== null) sections.push(copy.spaces[state.space][1]);
   if (state.hand !== null) sections.push(copy.hands[state.hand][1]);
