@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="코첼라 보풀제거기 제품 사진의 연출 조건을 선택하고 결과를 관리하는 이미지 빌더">
+<title>Kochella Image Builder</title>
+<link rel="stylesheet" href="style.css?v=studio-10">
+<script defer src="assets.js"></script><script defer src="copy.js"></script><script defer src="app.js?v=filters-3"></script>
+</head>
+<body>
+<header class="masthead"><div class="wrap header-inner">
+<a class="brand" href="#builder"><span class="brand-symbol" aria-hidden="true"><svg viewBox="0 0 28 28"><rect x="5" y="8" width="18" height="14" rx="2"/><path d="M10 8l2-3h4l2 3"/><circle cx="14" cy="15" r="3.8"/></svg></span><span>Kochella<small>IMAGE BUILDER</small></span></a>
+<nav aria-label="작업 목차"><a data-tab="builder" href="#builder">빌더</a><a data-tab="camera" href="#camera">카메라</a><a data-tab="filter" href="#filter">필터</a></nav>
+<section class="panel controls" aria-label="프롬프트 설정">
+<div class="panel-head"><h2 id="settings-heading">빌더 설정</h2><button id="reset" class="text-button">초기화</button></div>
+<div id="settings"></div></section>
+<a class="header-result" href="#result">결과 갤러리</a>
+</div></header>
+<main class="wrap">
+<h1 class="sr-only">제품 이미지 빌더</h1>
+<div class="workspace">
+<div class="workbench">
+<section class="panel references"><div class="panel-head"><div><h2>참고 사진</h2><p>선택한 사진의 파일명과 참고 용도가 영문 프롬프트에 반영됩니다.</p></div><button class="soft" id="download-refs">선택 사진 다운로드</button></div>
+<div class="ref-tabs" id="ref-tabs" aria-label="레퍼런스 종류"></div><div id="ref-images" class="ref-images"></div></section>
+<section class="panel prompt-panel"><div class="panel-head"><div><h2>영문 프롬프트</h2><p>선택한 조건과 레퍼런스가 아래 문구에 자동으로 반영됩니다.</p></div><button class="soft" id="restore" hidden>자동 문구로 복원</button></div>
+<form id="extra-prompt-form" class="extra-prompt">
+<label for="extra-korean">추가 프롬프트 (한글)</label>
+<textarea id="extra-korean" lang="ko" placeholder="예: 제품 뒤에 접은 아이보리 니트를 놓아줘."></textarea>
+<div class="prompt-actions"><button id="extra-save" class="soft" type="submit">영어로 번역해 저장</button><button id="extra-remove" class="text-button" type="button" hidden>추가 문구 삭제</button></div>
+<p id="extra-status" class="small-note" role="status"></p>
+<label id="extra-english-label" for="extra-english" hidden>영문 번역</label>
+<textarea id="extra-english" lang="en" hidden></textarea>
+<button id="extra-save-english" class="soft" type="button" hidden>영문 저장</button>
+</form>
+<div class="prompt-body"><label for="prompt" class="sr-only">영문 프롬프트 직접 편집</label><textarea id="prompt" spellcheck="false"></textarea></div>
+<div class="prompt-footer"><p>제작을 누르면 아래에서 프롬프트와 사진을 ChatGPT로 가져갈 수 있어요.</p><div class="prompt-actions"><button class="soft" id="copy-prompt">프롬프트 복사</button><button class="primary" id="produce">제작</button></div></div>
+</section>
+</div>
+</div>
+<section id="chatgpt-create" class="panel chatgpt-create">
+<div class="panel-head"><div><h2>ChatGPT에서 이미지 제작</h2><p>ChatGPT를 열고 프롬프트를 먼저 복사해 붙여넣으세요. 다음으로 선택 사진을 복사해 같은 메시지에 붙여넣으세요.</p></div></div>
+<div class="chatgpt-body">
+<p id="chatgpt-selection"></p>
+<div class="prompt-actions"><button class="soft" id="copy-chatgpt-prompt">프롬프트 복사</button><button class="soft" id="copy-chatgpt-images">선택 사진 복사</button><a class="primary" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer">ChatGPT 열기</a></div>
+<p class="small-note">사진 여러 장은 번호가 붙은 한 장으로 복사돼요. 생성된 이미지는 아래 갤러리에서 가져올 수 있어요.</p>
+</div>
+</section>
+<section id="result" class="panel results">
+<div class="panel-head"><div><h2>결과 갤러리</h2><p>이미지를 가져와 수정본과 비교하고 최종 이미지를 확정하세요.</p></div><button class="primary" id="import-button">결과 가져오기</button></div>
+<input type="file" id="import" accept="image/png,image/jpeg,image/webp,image/avif,image/gif,image/bmp" multiple hidden>
+<div id="drop" class="drop" tabindex="0" role="button" aria-label="결과 이미지 가져오기"><span aria-hidden="true">＋</span>이미지를 여기에 끌어다 놓으세요</div>
+<div id="gallery" class="gallery"></div></section>
+</main>
+<dialog id="viewer"><form method="dialog" class="dialog-head"><h2 id="viewer-title"></h2><button class="soft">닫기</button></form><img id="viewer-img" alt=""><div id="viewer-actions"><a id="viewer-download" class="soft" download>이미지 다운로드</a></div></dialog>
+<dialog id="revision" aria-labelledby="revision-title"><form method="dialog" class="dialog-head"><h2 id="revision-title">이미지 수정 비교</h2><button class="soft">닫기</button></form><div class="comparison">
+<section><h3>원본</h3><img id="revision-image" alt="원본 이미지"><button id="confirm-original" class="soft">원본 확정</button></section>
+<section><h3>수정본</h3><img id="comparison-image" alt="수정본 이미지" hidden>
+<label for="comparison-versions" class="sr-only">비교할 수정본</label><select id="comparison-versions" hidden></select>
+<input type="file" id="comparison-file" accept="image/png,image/jpeg,image/webp,image/avif,image/gif,image/bmp" hidden>
+<div class="comparison-actions"><button id="comparison-slot" class="soft">수정본 추가</button><button id="confirm-revision" class="soft" disabled>수정본 확정</button></div></section>
+<p id="comparison-status" role="status" aria-live="polite"></p></div><div class="revision-body"><div class="revision-base"><label for="revision-base">이번 수정의 기준 이미지</label><select id="revision-base"></select><a id="revision-base-download" class="soft" download>기준 이미지 다운로드</a></div><label for="notes">수정사항</label><textarea id="notes" placeholder="예: 제품 외형은 그대로 두고 배경을 조금 더 밝게 해줘."></textarea><p>선택한 기준 이미지와 복사한 요청을 ChatGPT에 보내세요. 완성된 사진을 위 슬롯에 추가하면 기준 이미지에 연결된 새 버전으로 저장돼요.</p><button id="copy-revision" class="primary">수정 요청 복사</button></div></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+</body></html>
