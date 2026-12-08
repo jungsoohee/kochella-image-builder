@@ -546,6 +546,29 @@ function renderRevisionBase() {
   link.download = base.name;
 }
 $("revision-base").addEventListener("change", renderRevisionBase);
+async function deleteGalleryResult(original) {
+  const images = results.filter(item => resultRoot(item) === original);
+  if (!images.length) return;
+  const message = images.length === 1
+    ? "이 이미지를 결과 갤러리에서 삭제할까요?"
+    : "원본과 연결된 수정본 " + (images.length - 1) + "장을 함께 삭제할까요?";
+  if (!window.confirm(message + " 삭제 후 복구할 수 없어요.")) return;
+
+  const ids = new Set(images.map(item => item.id));
+  try {
+    await transact("readwrite", store => {
+      for (const image of images.slice(1)) store.delete(image.id);
+      return store.delete(images[0].id);
+    });
+  } catch {
+    notify("이미지를 삭제하지 못했어요. 다시 시도해 주세요.");
+    return;
+  }
+  results = results.filter(item => !ids.has(item.id));
+  renderGallery();
+  images.forEach(item => URL.revokeObjectURL(item.url));
+  notify("결과 이미지를 삭제했어요.");
+}
 function renderGallery() {
   $("gallery").replaceChildren();
   results.filter(item => resultRoot(item) === item).forEach(item => {
@@ -574,6 +597,7 @@ function renderGallery() {
       $("revision-image").src=item.url;
       $("revision").showModal();
     }),button("다운로드","soft",() => download(displayed.url,displayed.name)));
+    actions.append(button("삭제","soft",() => deleteGalleryResult(item)));
     content.append(actions);
     card.append(open,content);
     $("gallery").append(card);
