@@ -711,7 +711,7 @@ function addSpaceReference(record) {
 }
 const spaceInput = element("input");
 Object.assign(spaceInput,{type:"file",accept:$("import").accept,multiple:true,hidden:true});
-const spaceButton = button("공간 레퍼런스 추가","soft",() => spaceInput.click());
+const spaceButton = button("레퍼런스 추가","soft",() => spaceInput.click());
 const referenceActions = element("div","prompt-actions");
 $("download-refs").before(referenceActions);
 referenceActions.append(spaceButton,$("download-refs"),spaceInput);
