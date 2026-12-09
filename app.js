@@ -170,10 +170,10 @@ function assemble() {
   }
   const refs = selectedRefs();
   if (refs.length) {
-    const notes = refs.map(({src,name}, index) => {
+    const notes = refs.map(({src,name,role:customRole}, index) => {
       const type = src.split("/").at(-1).split("-")[0];
       const role = {product:"exact product shape, materials, and visible details", living:"living room layout, lighting, and materials", tv:"TV console placement and materials", hall:"hallway sideboard and styling", built:"built-in shelving and finishes", laundry:"laundry room layout and materials", fabric:"fabric weave, color, and folds"}[type];
-      return (index + 1) + ". " + name + " — " + role + ".";
+      return (index + 1) + ". " + name + " — " + (customRole || role) + ".";
     });
     sections.push("SELECTED IMAGE REFERENCES (numbered in this order when pasted as a reference sheet):\n" + notes.join("\n"));
   }
@@ -274,7 +274,9 @@ $("extra-prompt-form").addEventListener("submit", async event => {
   }
 });
 
-const referenceLabels = {product:"제품",living:"거실",tv:"TV 앞 서랍장",hall:"복도 수납장",built:"붙박이장",laundry:"세탁실",fabric:"패브릭"};
+const customReferenceUrls = new Map();
+assets.custom = [];
+const referenceLabels = {custom:"추가 공간",product:"제품",living:"거실",tv:"TV 앞 서랍장",hall:"복도 수납장",built:"붙박이장",laundry:"세탁실",fabric:"패브릭"};
 function refSelection(groupKey) {
   if (state.refs[groupKey]) return state.refs[groupKey];
   if (groupKey === "product") return [assets.product[0].src,assets.product[14].src,assets.product[15].src];
@@ -287,11 +289,12 @@ function selectedRefs() {
   if (state.format !== 0 && state.space !== null) groups.push(copy.spaces[state.space][2]);
   if (state.fabric !== null) groups.push("fabric");
   for (const key of Object.keys(state.refs)) {
-    if (state.format !== 0 || key === "product" || key === "fabric") {
+    if (state.format !== 0 || key === "product" || key === "fabric" || key === "custom") {
       if (!groups.includes(key)) groups.push(key);
     }
   }
-  return groups.flatMap(key => assets[key].filter(item => refSelection(key).includes(item.src)));
+  return groups.flatMap(key => assets[key].filter(item => refSelection(key).includes(item.src))
+    .map(item => key === "custom" ? {...item, src:customReferenceUrls.get(item.src), role:"additional space layout, lighting, and materials"} : item));
 }
 function view(src,name,downloadName=name) {
   $("viewer-img").src = src;
@@ -312,10 +315,11 @@ function renderRefs() {
   const selection = refSelection(refTab);
   assets[refTab].forEach(({src,name}) => {
     const card = element("div","ref-card");
-    const open = button("","ref-open",() => view(src,name,name.replace(/\.[^.]+$/,".jpg")));
+    const url = customReferenceUrls.get(src) || src;
+    const open = button("","ref-open",() => view(url,name,customReferenceUrls.has(src) ? name : name.replace(/\.[^.]+$/,".jpg")));
     open.setAttribute("aria-label",name + " 확대");
     const img = element("img");
-    Object.assign(img,{src,alt:name,loading:"lazy"});
+    Object.assign(img,{src:url,alt:name,loading:"lazy"});
     open.append(img);
     const label = element("label","ref-check");
     const check = element("input");
@@ -385,15 +389,15 @@ $("download-refs").addEventListener("click", async () => {
   const selected = selectedRefs();
   if (!selected.length) return;
   if (selected.length === 1) {
-    download(selected[0].src,selected[0].name.replace(/\.[^.]+$/,".jpg"));
+    download(selected[0].src,selected[0].role ? selected[0].name : selected[0].name.replace(/\.[^.]+$/,".jpg"));
     return;
   }
   $("download-refs").disabled = true;
   try {
-    const files = await Promise.all(selected.map(async ({src,name}) => {
+    const files = await Promise.all(selected.map(async ({src,name,role}) => {
       const response = await fetch(src);
       if (!response.ok) throw new Error("Reference unavailable");
-      return {name:name.replace(/\.[^.]+$/,".jpg"),bytes:new Uint8Array(await response.arrayBuffer())};
+      return {name:role ? name : name.replace(/\.[^.]+$/,".jpg"),bytes:new Uint8Array(await response.arrayBuffer())};
     }));
     const url = URL.createObjectURL(zip(files));
     download(url,"kochella-references.zip");
@@ -701,7 +705,47 @@ $("drop").addEventListener("drop", event => {
   $("drop").classList.remove("drag");
   importFiles(event.dataTransfer.files);
 });
+function addSpaceReference(record) {
+  assets.custom.push({src:record.id,name:record.name});
+  customReferenceUrls.set(record.id,URL.createObjectURL(record.referenceFile));
+}
+const spaceInput = element("input");
+Object.assign(spaceInput,{type:"file",accept:$("import").accept,multiple:true,hidden:true});
+const spaceButton = button("공간 레퍼런스 추가","soft",() => spaceInput.click());
+const referenceActions = element("div","prompt-actions");
+$("download-refs").before(referenceActions);
+referenceActions.append(spaceButton,$("download-refs"),spaceInput);
+spaceInput.addEventListener("change", async () => {
+  const files = [...spaceInput.files];
+  spaceInput.value = "";
+  spaceButton.disabled = true;
+  let added = 0;
+  let failed = 0;
+  for (const file of files) {
+    try {
+      if (!spaceInput.accept.split(",").includes(file.type)) throw new Error("Unsupported image");
+      const bitmap = await createImageBitmap(file);
+      bitmap.close();
+      const record = {id:crypto.randomUUID(),name:file.name,referenceFile:file};
+      await transact("readwrite",store => store.add(record));
+      addSpaceReference(record);
+      state.refs.custom = [...refSelection("custom"),record.id];
+      added += 1;
+    } catch { failed += 1; }
+  }
+  spaceButton.disabled = false;
+  if (added) {
+    refTab = "custom";
+    saveState();
+    render();
+  }
+  if (files.length) notify((added ? "공간 레퍼런스 " + added + "장을 추가했어요. " : "") +
+    (failed ? failed + "장은 읽거나 저장하지 못했어요." : ""));
+});
 transact("readonly",store => store.getAll()).then(items => {
+  items.filter(item => item.referenceFile && !customReferenceUrls.has(item.id)).forEach(addSpaceReference);
+  renderRefs();
+  updatePrompt();
   const existing = new Set(results.map(item => item.id));
   results.push(...items.filter(item => item.image && !existing.has(item.id) && (item.category || item.name?.normalize("NFC") !== "음.png")).map(item => ({...item,url:URL.createObjectURL(item.image)})));
   results.sort((a,b) => b.createdAt-a.createdAt);
